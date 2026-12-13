@@ -1,0 +1,905 @@
+--------------------------------------------------------------------------------------------------
+      name:  <unnamed>
+       log:  C:\Users\z003fm4a\OneDrive - Siemens Energy\Personal_Documents\10_EMBA\WBS\Academics\
+> Disertation\Qualtrics\STATA\Results\chapter6_analysis.log
+  log type:  text
+ opened on:  24 Nov 2026, 08:53:07
+
+. 
+. *------------------------------------------------------------------------------*
+. * 1. IMPORT AND CLEANING  (Table 6.1)
+. *------------------------------------------------------------------------------*
+. * Row 1 = variable names (PE_1, FC_1 ...); row 2 = Qualtrics question text
+. import excel "GenAI Sales Adoption Challenges_November 23, 2026_08.51.xlsx", ///
+>     sheet("Sheet0") firstrow allstring clear
+(63 vars, 75 obs)
+
+. drop in 1                                  // drop the question-text row
+(1 observation deleted)
+
+. count                                      // expect 74 records
+  74
+
+. 
+. * Column "Place Holder" (investment decision-maker) imports as PlaceHolder
+. capture rename PlaceHolder INV
+
+. 
+. * Give the control variables meaningful names
+. rename (CT1 CT1_7_TEXT CT2 CT3 CT4 CT4_4_TEXT CT5 CT6 CT6_6_TEXT) ///
+>        (ROLE ROLE_other EXP GAIEXP BU BU_other VOL TOOLS TOOLS_other)
+
+. 
+. * Convert numeric columns (Qualtrics text-formatted cells)
+. destring Status Progress Finished Screening                 ///
+>          PE_1-PE_4 FC_1-FC_4 TR_1-TR_4 MS_1-MS_4             ///
+>          AIU_1-AIU_6 SPE_1-SPE_4 AE_1-AE_4 INV IJ_1-IJ_4     ///
+>          ROLE EXP GAIEXP BU VOL, replace force
+Status: all characters numeric; replaced as byte
+Progress: all characters numeric; replaced as byte
+Finished: all characters numeric; replaced as byte
+Screening: all characters numeric; replaced as byte
+(27 missing values generated)
+PE_1: all characters numeric; replaced as byte
+(33 missing values generated)
+PE_2: all characters numeric; replaced as byte
+(33 missing values generated)
+PE_3: all characters numeric; replaced as byte
+(33 missing values generated)
+PE_4: all characters numeric; replaced as byte
+(34 missing values generated)
+FC_1: all characters numeric; replaced as byte
+(35 missing values generated)
+FC_2: all characters numeric; replaced as byte
+(35 missing values generated)
+FC_3: all characters numeric; replaced as byte
+(35 missing values generated)
+FC_4: all characters numeric; replaced as byte
+(35 missing values generated)
+TR_1: all characters numeric; replaced as byte
+(35 missing values generated)
+TR_2: all characters numeric; replaced as byte
+(36 missing values generated)
+TR_3: all characters numeric; replaced as byte
+(36 missing values generated)
+TR_4: all characters numeric; replaced as byte
+(36 missing values generated)
+MS_1: all characters numeric; replaced as byte
+(36 missing values generated)
+MS_2: all characters numeric; replaced as byte
+(36 missing values generated)
+MS_3: all characters numeric; replaced as byte
+(36 missing values generated)
+MS_4: all characters numeric; replaced as byte
+(36 missing values generated)
+AIU_1: all characters numeric; replaced as byte
+(35 missing values generated)
+AIU_2: all characters numeric; replaced as byte
+(35 missing values generated)
+AIU_3: all characters numeric; replaced as byte
+(35 missing values generated)
+AIU_4: all characters numeric; replaced as byte
+(36 missing values generated)
+AIU_6: all characters numeric; replaced as byte
+(36 missing values generated)
+SPE_1: all characters numeric; replaced as byte
+(35 missing values generated)
+SPE_2: all characters numeric; replaced as byte
+(35 missing values generated)
+SPE_3: all characters numeric; replaced as byte
+(36 missing values generated)
+SPE_4: all characters numeric; replaced as byte
+(35 missing values generated)
+AE_1: all characters numeric; replaced as byte
+(36 missing values generated)
+AE_2: all characters numeric; replaced as byte
+(36 missing values generated)
+AE_3: all characters numeric; replaced as byte
+(36 missing values generated)
+AE_4: all characters numeric; replaced as byte
+(36 missing values generated)
+INV: all characters numeric; replaced as byte
+(36 missing values generated)
+IJ_1: all characters numeric; replaced as byte
+(37 missing values generated)
+IJ_2: all characters numeric; replaced as byte
+(37 missing values generated)
+IJ_3: all characters numeric; replaced as byte
+(37 missing values generated)
+IJ_4: all characters numeric; replaced as byte
+(37 missing values generated)
+ROLE: all characters numeric; replaced as byte
+(16 missing values generated)
+EXP: all characters numeric; replaced as byte
+(37 missing values generated)
+GAIEXP: all characters numeric; replaced as byte
+(37 missing values generated)
+BU: all characters numeric; replaced as byte
+(37 missing values generated)
+VOL: all characters numeric; replaced as byte
+(39 missing values generated)
+
+. 
+. * Qualtrics Response Type: 0 = IP address (real), 1 = Survey Preview, 2 = Survey Test
+. tab Status
+
+     Status |      Freq.     Percent        Cum.
+------------+-----------------------------------
+          0 |         44       59.46       59.46
+          1 |         10       13.51       72.97
+          2 |         20       27.03      100.00
+------------+-----------------------------------
+      Total |         74      100.00
+
+. gen byte pilot_full = Status == 1 & !missing(IJ_4)   // 3 complete pilot cases (for R1)
+
+. keep if Status == 0 | pilot_full
+(27 observations deleted)
+
+. count if Status == 0                       // expect 44 genuine responses
+  44
+
+. 
+. * Screen out non-users (Screening: 1 = Yes, 2 = No)
+. * Note: one respondent left Screening blank but completed all items -> retained
+. drop if Screening == 2                     // -4
+(4 observations deleted)
+
+. 
+. * Drop responses abandoned before the construct blocks (Progress < 60%)
+. drop if Progress < 60                      // -5
+(5 observations deleted)
+
+. count if Status == 0                       // expect 35 usable GenAI users
+  35
+
+. 
+. * Flag complete cases for the structural model
+. egen nmiss = rowmiss(PE_1-PE_4 FC_1-FC_4 TR_1-TR_4 MS_1-MS_4 ///
+>                      AIU_1-AIU_6 SPE_1-SPE_4 AE_1-AE_4 IJ_1-IJ_4)
+
+. gen byte complete = (nmiss == 0)
+
+. tab complete if Status == 0                // expect 33 complete
+
+   complete |      Freq.     Percent        Cum.
+------------+-----------------------------------
+          0 |          2        5.71        5.71
+          1 |         33       94.29      100.00
+------------+-----------------------------------
+      Total |         35      100.00
+
+. 
+. *------------------------------------------------------------------------------*
+. * 2. SAMPLE PROFILE  (Table 6.2)  - genuine usable respondents (n = 35)
+. *------------------------------------------------------------------------------*
+. label define role 1 "Sales management" 2 "Account management" 3 "Business development" ///
+>                   4 "Technical sales" 5 "Commercial sales" 6 "Sales operations" 7 "Other"
+
+. label define exp  1 "<5 years" 2 "5-10 years" 3 "11-15 years" 4 "16-20 years"   // verify vs. qu
+> estionnaire
+
+. label define gai  1 "<3 months" 2 "3-12 months" 3 "1-2 years" 4 ">2 years"
+
+. label define bu   1 "Product" 2 "Services" 3 "Solutions" 4 "Others"
+
+. label define vol  1 "Disagree" 2 "Neutral" 3 "Agree"
+
+. label define yn   1 "Yes" 2 "No"
+
+. label values ROLE role
+
+. label values EXP exp
+
+. label values GAIEXP gai
+
+. label values BU bu
+
+. label values VOL vol
+
+. label values INV yn
+
+. 
+. foreach v in ROLE EXP GAIEXP BU VOL INV {
+  2.     tab `v' if Status == 0
+  3. }
+
+                 CT1 |      Freq.     Percent        Cum.
+---------------------+-----------------------------------
+    Sales management |         11       32.35       32.35
+  Account management |          1        2.94       35.29
+     Technical sales |          9       26.47       61.76
+    Commercial sales |          9       26.47       88.24
+    Sales operations |          2        5.88       94.12
+               Other |          2        5.88      100.00
+---------------------+-----------------------------------
+               Total |         34      100.00
+
+        CT2 |      Freq.     Percent        Cum.
+------------+-----------------------------------
+   <5 years |          7       20.59       20.59
+ 5-10 years |          4       11.76       32.35
+11-15 years |          9       26.47       58.82
+16-20 years |         14       41.18      100.00
+------------+-----------------------------------
+      Total |         34      100.00
+
+        CT3 |      Freq.     Percent        Cum.
+------------+-----------------------------------
+  <3 months |          2        5.88        5.88
+3-12 months |         17       50.00       55.88
+  1-2 years |         12       35.29       91.18
+   >2 years |          3        8.82      100.00
+------------+-----------------------------------
+      Total |         34      100.00
+
+        CT4 |      Freq.     Percent        Cum.
+------------+-----------------------------------
+    Product |          6       17.65       17.65
+   Services |         24       70.59       88.24
+  Solutions |          1        2.94       91.18
+     Others |          3        8.82      100.00
+------------+-----------------------------------
+      Total |         34      100.00
+
+        CT5 |      Freq.     Percent        Cum.
+------------+-----------------------------------
+    Neutral |         10       31.25       31.25
+      Agree |         22       68.75      100.00
+------------+-----------------------------------
+      Total |         32      100.00
+
+      Place |
+     Holder |      Freq.     Percent        Cum.
+------------+-----------------------------------
+        Yes |          3        8.57        8.57
+         No |         32       91.43      100.00
+------------+-----------------------------------
+      Total |         35      100.00
+
+. 
+. * GenAI tools used (multi-select: 1 = Copilot, 2-6 = other options)
+. forvalues k = 1/6 {
+  2.     gen byte tool`k' = strpos("," + TOOLS + ",", ",`k',") > 0 if TOOLS != ""
+  3. }
+(1 missing value generated)
+(1 missing value generated)
+(1 missing value generated)
+(1 missing value generated)
+(1 missing value generated)
+(1 missing value generated)
+
+. tabstat tool1-tool6 if Status == 0, statistics(sum n)
+
+   Stats |     tool1     tool2     tool3     tool4     tool5     tool6
+---------+------------------------------------------------------------
+     Sum |        31         8        10        17         0         3
+       N |        34        34        34        34        34        34
+----------------------------------------------------------------------
+
+. 
+. *------------------------------------------------------------------------------*
+. * 3. DESCRIPTIVES AND RELIABILITY  (Table 6.3; cross-check Table 6.4)
+. *------------------------------------------------------------------------------*
+. preserve
+
+. keep if Status == 0 & complete == 1        // main analysis sample, n = 33
+(5 observations deleted)
+
+. 
+. foreach c in PE FC TR MS AIU SPE AE IJ {
+  2.     egen m_`c' = rowmean(`c'_*)
+  3. }
+
+. tabstat m_PE m_FC m_TR m_MS m_AIU m_SPE m_AE m_IJ, ///
+>     statistics(mean sd min max n) columns(statistics) format(%4.2f)
+
+    Variable |      Mean        SD       Min       Max         N
+-------------+--------------------------------------------------
+        m_PE |      4.15      0.60      3.00      5.00     33.00
+        m_FC |      3.51      0.83      1.25      4.50     33.00
+        m_TR |      3.62      0.51      2.50      4.50     33.00
+        m_MS |      3.85      0.91      1.00      5.00     33.00
+       m_AIU |      3.44      0.82      1.00      4.60     33.00
+       m_SPE |      3.53      0.80      1.50      5.00     33.00
+        m_AE |      4.19      0.58      3.00      5.00     33.00
+        m_IJ |      3.86      0.60      3.00      5.00     33.00
+----------------------------------------------------------------
+
+. 
+. foreach c in PE FC TR MS AIU SPE AE IJ {
+  2.     display as text _n "Cronbach's alpha: `c'"
+  3.     alpha `c'_*, item
+  4. }
+
+Cronbach's alpha: PE
+
+Test scale = mean(unstandardized items)
+
+                                                            Average
+                             Item-test     Item-rest       interitem
+Item         |  Obs  Sign   correlation   correlation     covariance      alpha
+-------------+-----------------------------------------------------------------
+PE_1         |   33    +       0.9273        0.8669        .2755682      0.7658
+PE_2         |   33    +       0.9338        0.8876        .2976641      0.7725
+PE_3         |   33    +       0.8136        0.6252        .3099747      0.8747
+PE_4         |   33    +       0.7534        0.5603        .3573232      0.8881
+-------------+-----------------------------------------------------------------
+Test scale   |                                             .3101326      0.8635
+-------------------------------------------------------------------------------
+
+Cronbach's alpha: FC
+
+Test scale = mean(unstandardized items)
+
+                                                            Average
+                             Item-test     Item-rest       interitem
+Item         |  Obs  Sign   correlation   correlation     covariance      alpha
+-------------+-----------------------------------------------------------------
+FC_1         |   33    +       0.8940        0.7850        .5037879      0.7901
+FC_2         |   33    +       0.8793        0.7710        .5426136      0.7963
+FC_3         |   33    +       0.7418        0.5903        .7301136      0.8680
+FC_4         |   33    +       0.8395        0.7017        .5852273      0.8260
+-------------+-----------------------------------------------------------------
+Test scale   |                                             .5904356      0.8613
+-------------------------------------------------------------------------------
+
+Cronbach's alpha: TR
+
+Test scale = mean(unstandardized items)
+
+                                                            Average
+                             Item-test     Item-rest       interitem
+Item         |  Obs  Sign   correlation   correlation     covariance      alpha
+-------------+-----------------------------------------------------------------
+TR_1         |   33    +       0.7945        0.6230        .1780303      0.6337
+TR_2         |   33    +       0.8446        0.6649        .1429924      0.5971
+TR_3         |   33    +       0.5732        0.3440        .2736742      0.7709
+TR_4         |   33    +       0.7689        0.5277        .1818182      0.6884
+-------------+-----------------------------------------------------------------
+Test scale   |                                             .1941288      0.7404
+-------------------------------------------------------------------------------
+
+Cronbach's alpha: MS
+
+Test scale = mean(unstandardized items)
+
+                                                            Average
+                             Item-test     Item-rest       interitem
+Item         |  Obs  Sign   correlation   correlation     covariance      alpha
+-------------+-----------------------------------------------------------------
+MS_1         |   33    +       0.8558        0.7677        .8342803      0.8740
+MS_2         |   33    +       0.8991        0.8138        .7064394      0.8501
+MS_3         |   33    +       0.8634        0.7213        .6969697      0.8966
+MS_4         |   33    +       0.9037        0.8263        .7168561      0.8465
+-------------+-----------------------------------------------------------------
+Test scale   |                                             .7386364      0.8964
+-------------------------------------------------------------------------------
+
+Cronbach's alpha: AIU
+
+Test scale = mean(unstandardized items)
+
+                                                            Average
+                             Item-test     Item-rest       interitem
+Item         |  Obs  Sign   correlation   correlation     covariance      alpha
+-------------+-----------------------------------------------------------------
+AIU_1        |   33    +       0.8069        0.6905        .5765467      0.8153
+AIU_2        |   33    +       0.7688        0.6297        .5969066      0.8308
+AIU_3        |   33    +       0.8075        0.6737        .5538194      0.8198
+AIU_4        |   33    +       0.8685        0.7763        .5184659      0.7909
+AIU_6        |   33    +       0.7095        0.5556        .6463068      0.8485
+-------------+-----------------------------------------------------------------
+Test scale   |                                             .5784091      0.8523
+-------------------------------------------------------------------------------
+
+Cronbach's alpha: SPE
+
+Test scale = mean(unstandardized items)
+
+                                                            Average
+                             Item-test     Item-rest       interitem
+Item         |  Obs  Sign   correlation   correlation     covariance      alpha
+-------------+-----------------------------------------------------------------
+SPE_1        |   33    +       0.9191        0.8461        .5268308      0.8478
+SPE_2        |   33    +       0.8221        0.7097        .6669823      0.8981
+SPE_3        |   33    +       0.9461        0.8959         .500947      0.8283
+SPE_4        |   33    +       0.8288        0.6867        .6120581      0.9083
+-------------+-----------------------------------------------------------------
+Test scale   |                                             .5767045      0.9016
+-------------------------------------------------------------------------------
+
+Cronbach's alpha: AE
+
+Test scale = mean(unstandardized items)
+
+                                                            Average
+                             Item-test     Item-rest       interitem
+Item         |  Obs  Sign   correlation   correlation     covariance      alpha
+-------------+-----------------------------------------------------------------
+AE_1         |   33    +       0.9565        0.9201        .2780934      0.8498
+AE_2         |   33    +       0.8377        0.7230        .3380682      0.9164
+AE_3         |   33    +       0.9061        0.8304        .2998737      0.8807
+AE_4         |   33    +       0.8753        0.7624        .2992424      0.9075
+-------------+-----------------------------------------------------------------
+Test scale   |                                             .3038194      0.9147
+-------------------------------------------------------------------------------
+
+Cronbach's alpha: IJ
+
+Test scale = mean(unstandardized items)
+
+                                                            Average
+                             Item-test     Item-rest       interitem
+Item         |  Obs  Sign   correlation   correlation     covariance      alpha
+-------------+-----------------------------------------------------------------
+IJ_1         |   33    +       0.8705        0.7379        .2724116      0.7927
+IJ_2         |   33    +       0.8235        0.6964        .3276515      0.8118
+IJ_3         |   33    +       0.7603        0.5697        .3484848      0.8634
+IJ_4         |   33    +       0.8837        0.7888        .2894571      0.7728
+-------------+-----------------------------------------------------------------
+Test scale   |                                             .3095013      0.8517
+-------------------------------------------------------------------------------
+
+. 
+. *------------------------------------------------------------------------------*
+. * 4-5. PLS-SEM: MEASUREMENT AND STRUCTURAL MODEL  (Tables 6.4-6.5, Fig. 6.1)
+. *------------------------------------------------------------------------------*
+. * Main specification: path weighting scheme, 5,000 bootstrap resamples
+. plssem (PE  > PE_1-PE_4)   (FC > FC_1-FC_4)   (TR > TR_1-TR_4)   ///
+>        (MS  > MS_1-MS_4)   (AIU > AIU_1-AIU_6)                    ///
+>        (SPE > SPE_1-SPE_4) (AE > AE_1-AE_4)   (IJ > IJ_1-IJ_4),   ///
+>        structural(AIU PE FC TR MS, SPE AIU, AE AIU, IJ SPE AE)    ///
+>        wscheme(path) boot(5000) seed(2026) stats correlate(lv) digits(3)
+
+PLS-SEM --> Bootstrap replications (5000)
+----+--- 1 ---+--- 2 ---+--- 3 ---+--- 4 ---+--- 5
+..................................................     50
+..................................................    100
+..................................................    150
+..................................................    200
+..................................................    250
+..................................................    300
+..................................................    350
+..................................................    400
+..................................................    450
+..................................................    500
+..................................................    550
+..................................................    600
+..................................................    650
+..................................................    700
+..................................................    750
+..................................................    800
+..................................................    850
+..................................................    900
+..................................................    950
+..................................................   1000
+..................................................   1050
+..................................................   1100
+..................................................   1150
+..................................................   1200
+..................................................   1250
+..................................................   1300
+..................................................   1350
+..................................................   1400
+..................................................   1450
+..................................................   1500
+..................................................   1550
+..................................................   1600
+..................................................   1650
+..................................................   1700
+..................................................   1750
+..................................................   1800
+..................................................   1850
+..................................................   1900
+..................................................   1950
+..................................................   2000
+..................................................   2050
+..................................................   2100
+..................................................   2150
+..................................................   2200
+..................................................   2250
+..................................................   2300
+..................................................   2350
+..................................................   2400
+..................................................   2450
+..................................................   2500
+..................................................   2550
+..................................................   2600
+..................................................   2650
+..................................................   2700
+..................................................   2750
+..................................................   2800
+..................................................   2850
+..................................................   2900
+..................................................   2950
+..................................................   3000
+..................................................   3050
+..................................................   3100
+..................................................   3150
+..................................................   3200
+..................................................   3250
+..................................................   3300
+..................................................   3350
+..................................................   3400
+..................................................   3450
+..................................................   3500
+..................................................   3550
+..................................................   3600
+..................................................   3650
+..................................................   3700
+..................................................   3750
+..................................................   3800
+..................................................   3850
+..................................................   3900
+..................................................   3950
+..................................................   4000
+..................................................   4050
+..................................................   4100
+..................................................   4150
+..................................................   4200
+..................................................   4250
+..................................................   4300
+..................................................   4350
+..................................................   4400
+..................................................   4450
+..................................................   4500
+..................................................   4550
+..................................................   4600
+..................................................   4650
+..................................................   4700
+..................................................   4750
+..................................................   4800
+..................................................   4850
+..................................................   4900
+..................................................   4950
+..................................................   5000
+
+Iteration 1: outer weights rel. diff. = 1.79e+00
+Iteration 2: outer weights rel. diff. = 7.94e-02
+Iteration 3: outer weights rel. diff. = 2.96e-02
+Iteration 4: outer weights rel. diff. = 1.65e-03
+Iteration 5: outer weights rel. diff. = 5.60e-04
+Iteration 6: outer weights rel. diff. = 4.22e-05
+Iteration 7: outer weights rel. diff. = 1.10e-05
+Iteration 8: outer weights rel. diff. = 1.03e-06
+Iteration 9: outer weights rel. diff. = 2.22e-07
+Iteration 10: outer weights rel. diff. = 2.40e-08
+
+Partial least squares SEM                       Number of obs       =     33
+                                                Average R-squared   =     0.43821
+                                                Average communality =     0.70512
+Weighting scheme: path                          Absolute GoF        =     0.55587
+Tolerance: 1.00e-07                             Relative GoF        =     0.38949
+Initialization: indsum                          Average redundancy  =     0.31047
+
+Table of summary statistics for indicator variables
+--------------------------------------------------------------------------------------------------
+> -------
+    Indicator |       mean           sd       median          min          max            N      m
+> issing
+--------------+-----------------------------------------------------------------------------------
+> -------
+         PE_1 |      4.242        0.663        4.000        3.000        5.000           33       
+>      0
+         PE_2 |      4.303        0.585        4.000        3.000        5.000           33       
+>      0
+         PE_3 |      3.848        0.834        4.000        2.000        5.000           33       
+>      0
+         PE_4 |      4.212        0.740        4.000        2.000        5.000           33       
+>      0
+         FC_1 |      3.667        1.080        4.000        1.000        5.000           33       
+>      0
+         FC_2 |      3.545        1.003        4.000        1.000        5.000           33       
+>      0
+         FC_3 |      3.545        0.833        4.000        1.000        5.000           33       
+>      0
+         FC_4 |      3.273        1.008        4.000        1.000        5.000           33       
+>      0
+         TR_1 |      3.303        0.637        3.000        2.000        4.000           33       
+>      0
+         TR_2 |      3.455        0.754        4.000        2.000        5.000           33       
+>      0
+         TR_3 |      4.000        0.559        4.000        3.000        5.000           33       
+>      0
+         TR_4 |      3.727        0.761        4.000        2.000        5.000           33       
+>      0
+         MS_1 |      4.212        0.857        4.000        1.000        5.000           33       
+>      0
+         MS_2 |      3.727        1.039        4.000        1.000        5.000           33       
+>      0
+         MS_3 |      3.455        1.227        4.000        1.000        5.000           33       
+>      0
+         MS_4 |      4.000        1.000        4.000        1.000        5.000           33       
+>      0
+        AIU_1 |      3.758        1.001        4.000        1.000        5.000           33       
+>      0
+        AIU_2 |      3.576        1.032        4.000        1.000        5.000           33       
+>      0
+        AIU_3 |      3.121        1.111        3.000        1.000        5.000           33       
+>      0
+        AIU_4 |      3.545        1.063        4.000        1.000        5.000           33       
+>      0
+        AIU_6 |      3.182        0.983        3.000        1.000        5.000           33       
+>      0
+        SPE_1 |      3.152        0.939        3.000        1.000        5.000           33       
+>      0
+        SPE_2 |      3.515        0.795        4.000        2.000        5.000           33       
+>      0
+        SPE_3 |      3.576        0.936        4.000        1.000        5.000           33       
+>      0
+        SPE_4 |      3.879        0.960        4.000        1.000        5.000           33       
+>      0
+         AE_1 |      4.273        0.626        4.000        3.000        5.000           33       
+>      0
+         AE_2 |      4.242        0.614        4.000        3.000        5.000           33       
+>      0
+         AE_3 |      4.182        0.635        4.000        3.000        5.000           33       
+>      0
+         AE_4 |      4.061        0.704        4.000        3.000        5.000           33       
+>      0
+         IJ_1 |      3.727        0.801        4.000        2.000        5.000           33       
+>      0
+         IJ_2 |      3.939        0.659        4.000        3.000        5.000           33       
+>      0
+         IJ_3 |      3.939        0.747        4.000        3.000        5.000           33       
+>      0
+         IJ_4 |      3.818        0.683        4.000        3.000        5.000           33       
+>      0
+--------------------------------------------------------------------------------------------------
+> -------
+
+Measurement model - Standardized loadings
+--------------------------------------------------------------------------------------------------
+> ------------------------------------
+              |  Reflective:    Reflective:    Reflective:    Reflective:    Reflective:    Reflec
+> tive:    Reflective:    Reflective:
+              |           PE             FC             TR             MS            AIU          
+>   SPE             AE             IJ
+--------------+-----------------------------------------------------------------------------------
+> ------------------------------------
+         PE_1 |        0.960                                                                      
+>                       
+         PE_2 |        0.946                                                                      
+>                       
+         PE_3 |        0.725                                                                      
+>                       
+         PE_4 |        0.780                                                                      
+>                       
+         FC_1 |                       0.880                                                       
+>                       
+         FC_2 |                       0.881                                                       
+>                       
+         FC_3 |                       0.786                                                       
+>                       
+         FC_4 |                       0.806                                                       
+>                       
+         TR_1 |                                      0.771                                        
+>                       
+         TR_2 |                                      0.839                                        
+>                       
+         TR_3 |                                      0.660                                        
+>                       
+         TR_4 |                                      0.709                                        
+>                       
+         MS_1 |                                                     0.853                         
+>                       
+         MS_2 |                                                     0.919                         
+>                       
+         MS_3 |                                                     0.805                         
+>                       
+         MS_4 |                                                     0.936                         
+>                       
+        AIU_1 |                                                                    0.803          
+>                       
+        AIU_2 |                                                                    0.770          
+>                       
+        AIU_3 |                                                                    0.805          
+>                       
+        AIU_4 |                                                                    0.863          
+>                       
+        AIU_6 |                                                                    0.720          
+>                       
+        SPE_1 |                                                                                   
+> 0.914                 
+        SPE_2 |                                                                                   
+> 0.842                 
+        SPE_3 |                                                                                   
+> 0.943                 
+        SPE_4 |                                                                                   
+> 0.818                 
+         AE_1 |                                                                                   
+>                0.964  
+         AE_2 |                                                                                   
+>                0.830  
+         AE_3 |                                                                                   
+>                0.914  
+         AE_4 |                                                                                   
+>                0.866  
+         IJ_1 |                                                                                   
+>                               0.931
+         IJ_2 |                                                                                   
+>                               0.886
+         IJ_3 |                                                                                   
+>                               0.609
+         IJ_4 |                                                                                   
+>                               0.830
+--------------+-----------------------------------------------------------------------------------
+> ------------------------------------
+     Cronbach |        0.880          0.860          0.736          0.904          0.852          
+> 0.902          0.916          0.855
+           DG |        0.917          0.905          0.834          0.932          0.895          
+> 0.932          0.941          0.892
+        rho_A |        0.931          0.871          0.745          0.948          0.851          
+> 0.903          0.930          1.021
+--------------------------------------------------------------------------------------------------
+> ------------------------------------
+
+Discriminant validity - Squared interfactor correlation vs. Average variance extracted (AVE)
+--------------------------------------------------------------------------------------------------
+> ------------------------------------
+              |           PE             FC             TR             MS            AIU          
+>   SPE             AE             IJ
+--------------+-----------------------------------------------------------------------------------
+> ------------------------------------
+           PE |        1.000          0.134          0.201          0.181          0.303          
+> 0.256          0.528          0.155
+           FC |        0.134          1.000          0.423          0.537          0.566          
+> 0.361          0.052          0.031
+           TR |        0.201          0.423          1.000          0.261          0.339          
+> 0.482          0.057          0.236
+           MS |        0.181          0.537          0.261          1.000          0.347          
+> 0.276          0.120          0.028
+          AIU |        0.303          0.566          0.339          0.347          1.000          
+> 0.561          0.244          0.127
+          SPE |        0.256          0.361          0.482          0.276          0.561          
+> 1.000          0.318          0.281
+           AE |        0.528          0.052          0.057          0.120          0.244          
+> 0.318          1.000          0.149
+           IJ |        0.155          0.031          0.236          0.028          0.127          
+> 0.281          0.149          1.000
+--------------+-----------------------------------------------------------------------------------
+> ------------------------------------
+          AVE |        0.737          0.704          0.559          0.774          0.630          
+> 0.776          0.801          0.678
+--------------------------------------------------------------------------------------------------
+> ------------------------------------
+
+Structural model - Standardized path coefficients (Bootstrap)
+--------------------------------------------------------------------------
+     Variable |          AIU            SPE             AE             IJ
+--------------+-----------------------------------------------------------
+           PE |        0.311                                
+              |      (0.044)                                
+           FC |        0.628                                
+              |      (0.003)                                
+           TR |        0.049                                
+              |      (0.773)                                
+           MS |       -0.028                                
+              |      (0.877)                                
+          AIU |                       0.749          0.494  
+              |                     (0.000)        (0.002)  
+          SPE |                                                     0.458
+              |                                                   (0.071)
+           AE |                                                     0.128
+              |                                                   (0.593)
+--------------+-----------------------------------------------------------
+         r2_a |        0.606          0.547          0.220          0.245
+--------------------------------------------------------------------------
+ p-values in parentheses
+
+Correlation of latent variables
+--------------------------------------------------------------------------------------
+             |       PE       FC       TR       MS      AIU      SPE       AE       IJ
+-------------+------------------------------------------------------------------------
+          PE |   1.0000 
+          FC |   0.3664   1.0000 
+          TR |   0.4485   0.6503   1.0000 
+          MS |   0.4250   0.7328   0.5108   1.0000 
+         AIU |   0.5506   0.7526   0.5820   0.5887   1.0000 
+         SPE |   0.5056   0.6012   0.6940   0.5251   0.7493   1.0000 
+          AE |   0.7270   0.2274   0.2393   0.3457   0.4939   0.5642   1.0000 
+          IJ |   0.3931   0.1762   0.4856   0.1681   0.3561   0.5301   0.3864   1.0000 
+--------------------------------------------------------------------------------------
+
+. estimates store main
+
+. 
+. estat htmt                                 // discriminant validity (HTMT)
+
+Discriminant validity - Heterotrait-monotrait ratio of correlations (HTMT)
+------------------------------------------------------------------------------
+             |      PE      FC      TR      MS     AIU     SPE      AE      IJ
+-------------+----------------------------------------------------------------
+          PE |         
+          FC |   0.368         
+          TR |   0.550   0.788         
+          MS |   0.456   0.809   0.582         
+         AIU |   0.597   0.862   0.707   0.644         
+         SPE |   0.558   0.664   0.845   0.561   0.848         
+          AE |   0.811   0.235   0.291   0.376   0.558   0.622         
+          IJ |   0.443   0.118   0.583   0.133   0.332   0.489   0.395         
+------------------------------------------------------------------------------
+
+Discriminant validity - Advanced heterotrait-monotrait ratio of correlations (HTMT2)
+------------------------------------------------------------------------------
+             |      PE      FC      TR      MS     AIU     SPE      AE      IJ
+-------------+----------------------------------------------------------------
+          PE |         
+          FC |   0.335         
+          TR |   0.554   0.771         
+          MS |   0.390   0.791   0.533         
+         AIU |   0.568   0.833   0.655   0.600         
+         SPE |   0.548   0.652   0.853   0.543   0.844         
+          AE |   0.808   0.163   0.221   0.338   0.519   0.613         
+          IJ |   0.420   0.168   0.058   0.142   0.267   0.308   0.366         
+------------------------------------------------------------------------------
+
+. estat vif                                  // collinearity among AIU predictors
+estat vif is not allowed after bootstrap
+
+. estat total                                // direct, indirect and total effects
+
+Direct, Indirect (overall) and Total Effects
+---------------------------------------------------
+     Effect |     Direct     Indirect        Total
+------------+--------------------------------------
+  PE -> AIU |      0.311                     0.311
+  PE -> SPE |                   0.233        0.233
+   PE -> AE |                   0.154        0.154
+   PE -> IJ |                   0.126        0.126
+  FC -> AIU |      0.628                     0.628
+  FC -> SPE |                   0.470        0.470
+   FC -> AE |                   0.310        0.310
+   FC -> IJ |                   0.255        0.255
+  TR -> AIU |      0.049                     0.049
+  TR -> SPE |                   0.037        0.037
+   TR -> AE |                   0.024        0.024
+   TR -> IJ |                   0.020        0.020
+  MS -> AIU |     -0.028                    -0.028
+  MS -> SPE |                  -0.021       -0.021
+   MS -> AE |                  -0.014       -0.014
+   MS -> IJ |                  -0.012       -0.012
+ AIU -> SPE |      0.749                     0.749
+  AIU -> AE |      0.494                     0.494
+  AIU -> IJ |                   0.406        0.406
+  SPE -> IJ |      0.458                     0.458
+   AE -> IJ |      0.128                     0.128
+---------------------------------------------------
+
+. 
+. * Bootstrapped indirect effects (dependent mediator independent)
+. estat indirect, effects(SPE AIU FC, SPE AIU PE, SPE AIU MS, AE AIU FC, ///
+>                         IJ SPE AIU, IJ AE AIU) boot(5000) seed(2026)
+a maximum of 5 indirect effects are allowed
+too many variables specified
+r(103);
+
+end of do-file
+
+r(103);
+
+. do "C:\Users\z003fm4a\OneDrive - Siemens Energy\Personal_Documents\10_EMBA\WBS\Academics\Diserta
+> tion\Qualtrics\STATA\Stata do-file for Chapter 6.do"
+
+. *==============================================================================*
+. * Chapter 6 - Method and Analysis
+. * GenAI sales adoption: reduced, extended UTAUT (PLS-SEM)
+. * Stata/SE 19.5
+. * Data: "GenAI Sales Adoption Challenges_November 23, 2026_08.51.xlsx" (Sheet0)
+. * Requires (once): ssc install plssem, replace
+. *==============================================================================*
+. version 19
+
+. clear all
+
+. set more off
+
+. set seed 2026
+
+. cd "C:\Users\z003fm4a\OneDrive - Siemens Energy\Personal_Documents\10_EMBA\WBS\Academics\Diserta
+> tion\Qualtrics\STATA\Results"            // <-- change to your folder
+C:\Users\z003fm4a\OneDrive - Siemens Energy\Personal_Documents\10_EMBA\WBS\Academics\Disertation\Q
+> ualtrics\STATA\Results
+
+. capture log close
